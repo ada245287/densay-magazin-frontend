@@ -22,3 +22,7 @@ test('rejects duplicate IDs and unsafe image URLs; stock disables add controls',
   assert.throws(()=>normalizeCatalog({products:[{...product,photo:'javascript:alert(1)'}]}));
   assert.equal(normalizeCatalog({products:[{...product,stockUnits:0}]})[0].canAdd,false);
 });
+test('unconfirmed Paloma preview cannot be ordered or interpreted as zero price',()=>{
+  const [p]=normalizeCatalog({products:[{...product,previewOnly:true,priceMinor:null,stockUnits:null,stepUnits:null}]});
+  assert.equal(p.price,null);assert.equal(p.canAdd,false);assert.equal(p.preview,true);
+});
