@@ -1,0 +1,37 @@
+export const API_ORIGIN = 'https://densay-magazin-backend-production.up.railway.app';
+
+export function normalizeCatalog(payload) {
+  if (!payload || !Array.isArray(payload.products)) throw new Error('INVALID_CATALOG');
+  const ids = new Set();
+  return payload.products.map(p => {
+    if (!p || typeof p.id !== 'string' || !p.id || ids.has(p.id) ||
+      typeof p.name?.ru !== 'string' || !p.name.ru.trim() ||
+      !Number.isSafeInteger(p.priceMinor) || p.priceMinor <= 0 ||
+      !Number.isSafeInteger(p.stockUnits) || p.stockUnits < 0 ||
+      !Number.isSafeInteger(p.stepUnits) || p.stepUnits <= 0) throw new Error('INVALID_CATALOG');
+    ids.add(p.id);
+    const url = new URL(p.photo);
+    if (url.protocol !== 'https:' || url.username || url.password) throw new Error('INVALID_PHOTO');
+    return { id: p.id, name: p.name.ru, unit: p.pack?.ru || '',
+      price: p.priceMinor / 100, photo: url.href,
+      cat: typeof p.category === 'string' ? p.category : p.category?.ru || 'Другие продукты',
+      available: p.stockUnits >= p.stepUnits,
+      // Fractional quantity controls need a separately verified unit mapping.
+      canAdd: p.stepUnits === 1 && p.stockUnits >= 1,
+    };
+  });
+}
+
+export async function loadCatalog(fetcher = fetch) {
+  const configResponse = await fetcher('/config.json', { cache: 'no-store' });
+  if (!configResponse.ok) throw new Error('CONFIG_UNAVAILABLE');
+  const config = await configResponse.json();
+  if (config.apiOrigin !== API_ORIGIN) throw new Error('INVALID_API_ORIGIN');
+  const response = await fetcher(`${API_ORIGIN}/api/catalog`, {
+    mode: 'cors', credentials: 'omit', cache: 'no-store',
+    referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(20000),
+  });
+  if (!response.ok) throw new Error(response.status === 503 ? 'CATALOG_NOT_SYNCED' : 'CATALOG_UNAVAILABLE');
+  const data = await response.json();
+  return { products: normalizeCatalog(data), updatedAt: data.updatedAt };
+}
