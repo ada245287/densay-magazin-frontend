@@ -4,7 +4,7 @@ export function normalizeCatalog(payload) {
   if (!payload || !Array.isArray(payload.products)) throw new Error('INVALID_CATALOG');
   const ids = new Set();
   return payload.products.map(p => {
-    const preview=p?.previewOnly===true && p.priceMinor===null && p.stockUnits===null && p.stepUnits===null;
+    const preview=p?.previewOnly===true && (p.priceMinor===null || Number.isSafeInteger(p.priceMinor)&&p.priceMinor>0) && p.stockUnits===null && p.stepUnits===null;
     if (!p || typeof p.id !== 'string' || !p.id || ids.has(p.id) ||
       typeof p.name?.ru !== 'string' || !p.name.ru.trim() ||
       (!preview && (!Number.isSafeInteger(p.priceMinor) || p.priceMinor <= 0 ||
@@ -14,7 +14,7 @@ export function normalizeCatalog(payload) {
     const url = new URL(p.photo);
     if (url.protocol !== 'https:' || url.username || url.password) throw new Error('INVALID_PHOTO');
     return { id: p.id, name: p.name.ru, unit: p.pack?.ru || 'Фасовка уточняется',
-      price: preview?null:p.priceMinor / 100, photo: url.href,
+      price: p.priceMinor===null?null:p.priceMinor / 100, photo: url.href,
       cat: typeof p.category === 'string' ? p.category : p.category?.ru || 'Другие продукты',
       available: !preview && p.stockUnits >= p.stepUnits,
       preview,
