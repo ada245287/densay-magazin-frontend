@@ -26,3 +26,7 @@ test('unconfirmed Paloma preview cannot be ordered or interpreted as zero price'
   const [p]=normalizeCatalog({products:[{...product,previewOnly:true,priceMinor:null,stockUnits:null,stepUnits:null}]});
   assert.equal(p.price,null);assert.equal(p.canAdd,false);assert.equal(p.preview,true);
 });
+test('confirmed retail price is displayed while unconfirmed stock keeps ordering off',()=>{
+  const [p]=normalizeCatalog({products:[{...product,previewOnly:true,stockUnits:null,stepUnits:null}]});
+  assert.equal(p.price,1250.5);assert.equal(p.canAdd,false);
+});
