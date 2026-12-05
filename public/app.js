@@ -24,7 +24,7 @@ document.addEventListener('click',e=>{if(e.target.closest('#order')){document.qu
 
 import { loadCatalog } from './catalog-client.mjs';
 const baseRender=render; render=function(){baseRender();if(catalogState!=='ready'){document.querySelector('#products').innerHTML='<div class="empty" role="status"><b>'+(catalogState==='loading'?'Загружаем каталог…':catalogState==='CATALOG_NOT_SYNCED'?'Каталог готовится':'Не удалось загрузить каталог')+'</b>'+(catalogState==='loading'?'':catalogState==='CATALOG_NOT_SYNCED'?'Сервер работает. Импорт товаров Paloma365 ещё не завершён.':'Попробуйте обновить каталог.')+'<br><button class="primary" id="retry-catalog" style="max-width:240px;margin-top:20px">Обновить каталог</button></div>';}};
-async function refreshCatalog(){catalogState='loading';render();try{const data=await loadCatalog();products=data.products;cart=Object.create(null);catalogState='ready';document.querySelector('.preview-note').textContent='Товары получены из Paloma365. Цены и наличие проверяются. Приём заказов пока отключён.';}catch(e){catalogState=e.message;products=[];document.querySelector('.preview-note').textContent='Приём заказов пока отключён.';}render();}
+async function refreshCatalog(){catalogState='loading';render();try{const data=await loadCatalog();products=data.products;cart=Object.create(null);catalogState='ready';document.querySelector('.preview-note').textContent='Товары получены из Paloma365. Розничные цены из Paloma. Наличие проверяется. Приём заказов пока отключён.';}catch(e){catalogState=e.message;products=[];document.querySelector('.preview-note').textContent='Приём заказов пока отключён.';}render();}
 document.addEventListener('click',e=>{if(e.target.closest('#retry-catalog'))refreshCatalog();});
 refreshCatalog();
 
