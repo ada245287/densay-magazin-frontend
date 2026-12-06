@@ -20,20 +20,26 @@ export function normalizeCatalog(payload) {
       preview,
       // Fractional quantity controls need a separately verified unit mapping.
       canAdd: !preview && p.stepUnits === 1 && p.stockUnits >= 1,
+      priceMinor:p.priceMinor,stockUnits:p.stockUnits,stepUnits:p.stepUnits,
     };
   });
 }
 
-export async function loadCatalog(fetcher = fetch) {
+export async function getConfig(fetcher=fetch){
   const configResponse = await fetcher('/config.json', { cache: 'no-store' });
   if (!configResponse.ok) throw new Error('CONFIG_UNAVAILABLE');
   const config = await configResponse.json();
-  if (config.apiOrigin !== API_ORIGIN) throw new Error('INVALID_API_ORIGIN');
-  const response = await fetcher(`${API_ORIGIN}/api/catalog`, {
+  const local=typeof location!=='undefined'&&['localhost','127.0.0.1'].includes(location.hostname)&&/^http:\/\/127\.0\.0\.1:\d+$/.test(config.apiOrigin);
+  if (config.apiOrigin !== API_ORIGIN&&!local) throw new Error('INVALID_API_ORIGIN');
+  return config;
+}
+export async function loadCatalog(fetcher = fetch) {
+  const config=await getConfig(fetcher);
+  const response = await fetcher(`${config.apiOrigin}/api/catalog`, {
     mode: 'cors', credentials: 'omit', cache: 'no-store',
     referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(20000),
   });
   if (!response.ok) throw new Error(response.status === 503 ? 'CATALOG_NOT_SYNCED' : 'CATALOG_UNAVAILABLE');
   const data = await response.json();
-  return { products: normalizeCatalog(data), updatedAt: data.updatedAt };
+  return { products: normalizeCatalog(data), updatedAt: data.updatedAt,apiOrigin:config.apiOrigin,checkoutEnabled:data.checkoutEnabled===true,checkout:data.checkout||{} };
 }
