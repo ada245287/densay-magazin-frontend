@@ -11,3 +11,24 @@
 .price{white-space:normal;font-size:16px}.buy-row{height:auto;min-height:54px;align-items:flex-start}.buy-row>.unit{max-width:45%;font-size:13px}.product h3{min-height:62px}.snapshot{display:none}
 :root{--home-content-version:1}
 .home-banners .banner{margin-bottom:24px}.intro h1,.intro-note,.banner h2,.banner p{white-space:pre-line}.checkout-form{max-width:620px;display:grid;gap:16px;margin:24px auto;text-align:left}.checkout-form label{display:grid;gap:6px}.checkout-form input,.checkout-form select,.checkout-form textarea{font:inherit;padding:14px;border:1px solid #ccc;border-radius:10px;width:100%}.checkout-form .consent{display:flex;align-items:start}.checkout-form .consent input{width:20px;flex-shrink:0}#checkout-error{color:#9d3030}#language-switch{background:transparent;border:1px solid #ddd;border-radius:20px;padding:8px;font:inherit}#whatsapp-order{display:block;text-decoration:none;margin-bottom:12px}
+
+[hidden]{display:none!important}
+#menu-toggle{order:5;width:44px;height:44px;flex-shrink:0;border:1px solid #d3dbcd;border-radius:12px;background:#fff;color:#234d3b;font-size:23px;cursor:pointer}
+#shop-menu{position:absolute;z-index:12;right:4%;top:75px;width:min(290px,92vw);display:grid;padding:10px;border-radius:16px;border:1px solid #d3dbcd;background:#fff;box-shadow:0 18px 36px #233a3124}
+#shop-menu button,#shop-menu a,.account-actions button,.secondary-action{border:0;border-radius:9px;background:#edf2e8;color:#234d3b;padding:12px;font:inherit;text-align:left;cursor:pointer}
+#shop-menu button,#shop-menu a{background:#fff;text-decoration:none;min-height:44px}
+#shop-menu button:hover,#shop-menu a:hover{background:#edf2e8}
+#account-dialog{max-height:88dvh;overflow:auto;text-align:left}
+#close-account{position:absolute;top:10px;right:14px;background:transparent;border:0;font-size:25px;cursor:pointer}
+.account-actions{display:flex;gap:8px;flex-wrap:wrap}
+#account-panel article{padding:12px 0;border-bottom:1px solid #d3dbcd}
+#account-panel button{cursor:pointer}
+#account-body h2{padding-right:25px}
+#account-dialog [role=alert],#whatsapp-error{color:#9d3030}
+.bonus-action{margin:14px 0}
+.bonus-action p,#delivery-estimate,#whatsapp-notice{color:#405443}
+.show-more{grid-column:1/-1}
+#whatsapp-order{width:100%}
+.checkout-form .consent>div{min-width:0}
+.checkout-form .consent a{color:#234d3b}
+@media(max-width:720px){#shop-menu{top:60px}.delivery{min-width:0}}

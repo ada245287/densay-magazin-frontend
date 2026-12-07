@@ -14,12 +14,13 @@ export function normalizeCatalog(payload) {
     const url = new URL(p.photo);
     if (url.protocol !== 'https:' || url.username || url.password) throw new Error('INVALID_PHOTO');
     return { id: p.id, name: p.name.ru, unit: p.pack?.ru || 'Фасовка уточняется',
+      nameKk:p.name.kk||p.name.ru,unitKk:p.pack?.kk||p.pack?.ru||'Қаптамасы нақтыланады',
+      catKk:typeof p.category==='string'?p.category:p.category?.kk||p.category?.ru||'Басқа өнімдер',
       price: p.priceMinor===null?null:p.priceMinor / 100, photo: url.href,
       cat: typeof p.category === 'string' ? p.category : p.category?.ru || 'Другие продукты',
       available: !preview && p.stockUnits >= p.stepUnits,
       preview,
-      // Fractional quantity controls need a separately verified unit mapping.
-      canAdd: !preview && p.stepUnits === 1 && p.stockUnits >= 1,
+      canAdd: !preview && p.stockUnits >= p.stepUnits,
       priceMinor:p.priceMinor,stockUnits:p.stockUnits,stepUnits:p.stepUnits,
     };
   });

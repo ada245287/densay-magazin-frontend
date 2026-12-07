@@ -16,5 +16,19 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/customer/:path*",
+      "destination": "https://densay-magazin-backend-production.up.railway.app/api/customer/:path*"
+    },
+    {
+      "source": "/api/orders",
+      "destination": "https://densay-magazin-backend-production.up.railway.app/api/orders"
+    },
+    {
+      "source": "/api/orders/:path*",
+      "destination": "https://densay-magazin-backend-production.up.railway.app/api/orders/:path*"
+    }
   ]
 }
