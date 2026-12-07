@@ -21,13 +21,13 @@ let guestFavorites = new Set(readStorage(localStorage,guestFavoritesKey,[]));
 let favorites = guestFavorites;
 let addresses = [], customer = null;
 let lang = readStorage(localStorage,'densaulyq-language','ru') === 'kk' ? 'kk' : 'ru';
-let products = [], config = {}, checkoutEnabled = false, catalogState = 'loading';
+let products = [], config = {}, checkoutEnabled = false, catalogState = 'loading', stockReportUpdatedAt = null;
 let home, view = 'home', category = '', query = '', limit = 48, timer;
 const tr = (ru,kk) => lang==='kk' ? kk : ru;
 const money = minor => minor===null ? tr('Цена уточняется','Бағасы нақтыланады') : (minor/100).toLocaleString(lang==='kk'?'kk-KZ':'ru-KZ')+' ₸';
 const itemName = p => tr(p.name,p.nameKk);
 const itemCategory = p => tr(p.cat,p.catKk);
-const selectable = p => p.canAdd || p.preview && p.priceMinor!==null;
+const selectable = p => p.canAdd || p.preview && p.priceMinor!==null && p.reportedAvailability!=='out_of_stock';
 const maxCount = p => p.preview ? 99 : Math.min(99,Math.floor(p.stockUnits/p.stepUnits));
 const cartItems = () => products.filter(p=>cart[p.id]);
 const cartTotal = () => cartItems().reduce((sum,p)=>sum+p.priceMinor*cart[p.id],0);
@@ -55,6 +55,10 @@ function navigate(next) {
 }
 function card(product) {
   const name = itemName(product), id = esc(product.id), count = cart[product.id]||0, chosen = favorites.has(product.id);
+  const availability = {
+    in_stock:tr('По отчёту: в наличии','Есеп бойынша: бар'),
+    out_of_stock:tr('По отчёту: нет в наличии','Есеп бойынша: жоқ')
+  }[product.reportedAvailability] || tr('Наличие уточняется','Қолжетімділігі нақтыланады');
   const label = suffix=>esc(suffix+': '+name);
   const change = (delta,text,description,className='') => `<button class="${className}" data-change="${id}" data-delta="${delta}" aria-label="${label(description)}" ${delta>0&&count>=maxCount(product)?'disabled':''}>${text}</button>`;
   const controls = count ? `<div class="stepper">${change(-1,'−',tr('Уменьшить количество','Санын азайту'))}<span>${count}</span>${change(1,'+',tr('Увеличить количество','Санын арттыру'))}</div>`
@@ -62,7 +66,7 @@ function card(product) {
   return `<article class="product"><div class="product-image"><img src="${esc(product.photo)}" alt="${esc(name)}" loading="lazy"></div>
     <button class="favorite ${chosen?'chosen':''}" data-favorite="${id}" aria-label="${label(chosen?tr('Убрать из избранного','Таңдаулыдан алу'):tr('В избранное','Таңдаулыға'))}" aria-pressed="${chosen}">${svg('heart')}</button>
     <div class="product-body"><h3>${esc(name)}</h3><span class="unit">${esc(tr(product.unit,product.unitKk))}</span>
-    <div class="buy-row"><div class="price">${money(product.priceMinor)}${product.preview?'<small class="snapshot">'+tr('Наличие уточняется','Қолжетімділігі нақтыланады')+'</small>':''}</div>${controls||`<span class="unit">${tr('Недоступно','Қолжетімсіз')}</span>`}</div></div></article>`;
+    <div class="buy-row"><div class="price">${money(product.priceMinor)}${product.preview?'<small class="snapshot">'+availability+'</small>':''}</div>${controls||(!product.preview?`<span class="unit">${tr('Недоступно','Қолжетімсіз')}</span>`:'')}</div></div></article>`;
 }
 function updateDelivery() {
   const form = $('#checkout-form');
@@ -152,6 +156,14 @@ function translatePage() {
   }
   $('.preview-note').hidden = checkoutEnabled;
   $('.preview-note').textContent = tr('Каталог и цены доступны. Приём заказов пока отключён.','Каталог пен бағалар қолжетімді. Тапсырыс қабылдау әзірге өшірулі.');
+  const reportLine = $('#stock-report-date');
+  reportLine.hidden = !stockReportUpdatedAt;
+  if (stockReportUpdatedAt) {
+    const time = reportLine.querySelector('time');
+    time.dateTime = new Date(stockReportUpdatedAt).toISOString();
+    time.textContent = new Intl.DateTimeFormat(tr('ru-KZ','kk-KZ'),{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Almaty'}).format(stockReportUpdatedAt);
+    reportLine.firstChild.nodeValue = tr('Отчёт об остатках загружен ','Қалдық есебі жүктелген уақыт ');
+  }
   $('#continue').textContent = tr('Продолжить покупки','Сатып алуды жалғастыру');
   if (home) applyHome(home.home,home.origin,lang);
 }
@@ -163,6 +175,7 @@ async function refreshCatalog() {
     products=data.products;
     config=data.checkout;
     checkoutEnabled=data.checkoutEnabled;
+    stockReportUpdatedAt=data.stockReportUpdatedAt;
     catalogState='ready';
     const current = new Map(products.filter(selectable).map(p=>[p.id,p]));
     for (const [id,count] of Object.entries(cart)) {

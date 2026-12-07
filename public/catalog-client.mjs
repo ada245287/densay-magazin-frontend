@@ -20,6 +20,7 @@ export function normalizeCatalog(payload) {
       cat: typeof p.category === 'string' ? p.category : p.category?.ru || 'Другие продукты',
       available: !preview && p.stockUnits >= p.stepUnits,
       preview,
+      reportedAvailability: preview && ['in_stock','out_of_stock'].includes(p.reportedAvailability) ? p.reportedAvailability : null,
       canAdd: !preview && p.stockUnits >= p.stepUnits,
       priceMinor:p.priceMinor,stockUnits:p.stockUnits,stepUnits:p.stepUnits,
     };
@@ -42,5 +43,6 @@ export async function loadCatalog(fetcher = fetch) {
   });
   if (!response.ok) throw new Error(response.status === 503 ? 'CATALOG_NOT_SYNCED' : 'CATALOG_UNAVAILABLE');
   const data = await response.json();
-  return { products: normalizeCatalog(data), updatedAt: data.updatedAt,apiOrigin:config.apiOrigin,checkoutEnabled:data.checkoutEnabled===true,checkout:data.checkout||{} };
+  const stockReportUpdatedAt = Number.isSafeInteger(data.stockReportUpdatedAt) && data.stockReportUpdatedAt>0 && data.stockReportUpdatedAt<=8640000000000000 ? data.stockReportUpdatedAt : null;
+  return { products: normalizeCatalog(data), updatedAt: data.updatedAt,stockReportUpdatedAt,apiOrigin:config.apiOrigin,checkoutEnabled:data.checkoutEnabled===true,checkout:data.checkout||{} };
 }
