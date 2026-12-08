@@ -12,7 +12,7 @@
         },
         {
           "key": "Referrer-Policy",
-          "value": "no-referrer"
+          "value": "strict-origin-when-cross-origin"
         }
       ]
     }
@@ -29,6 +29,26 @@
     {
       "source": "/api/orders/:path*",
       "destination": "https://densay-magazin-backend-production.up.railway.app/api/orders/:path*"
+    },
+    {
+      "source": "/catalog",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/cart",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/favorites",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/login",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/product/:id",
+      "destination": "/index.html"
     }
   ]
 }

@@ -9,7 +9,7 @@ export async function shopApi(path, method = 'GET', input) {
     body:input === undefined ? undefined : JSON.stringify(input)
   });
   const body = await response.json();
-  if (!response.ok) throw Error(body.error || 'REQUEST_FAILED');
+  if (!response.ok) throw Object.assign(Error(body.error || 'REQUEST_FAILED'),{details:body.details});
   return body;
 }
 
@@ -26,7 +26,7 @@ export function checkoutForm({config, lang, tr, escape, addresses}) {
       <label>${tr('Адрес доставки','Жеткізу мекенжайы')}<input name="address" maxlength="500" autocomplete="street-address" list="saved-addresses"></label>
       <datalist id="saved-addresses">${addresses.map(row=>`<option value="${escape(row.address)}"></option>`).join('')}</datalist>
     </div>
-    <p id="delivery-estimate" aria-live="polite"></p>
+    <p id="delivery-progress" class="delivery-progress" aria-live="polite"></p><p id="delivery-estimate" aria-live="polite"></p>
     <label>${tr('Комментарий (необязательно)','Пікір (міндетті емес)')}<textarea name="comment" maxlength="1000"></textarea></label>
     <div class="consent"><input id="checkout-consent" name="consent" type="checkbox" required><div>
       <label for="checkout-consent">${tr('Даю согласие на обработку данных и подтверждаю, что ознакомился с политикой.','Деректерді өңдеуге келісемін және саясатпен танысқанымды растаймын.')}</label>

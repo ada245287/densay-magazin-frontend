@@ -1,7 +1,9 @@
+import {getConfig} from './catalog-client.mjs';
 import {legalLinks, shopApi} from './checkout.mjs';
 
-export function accountUI({dialog,tr,language,escape,onSession,onRepeat,onFavorites,onAddresses,onReturn}) {
-  const body = dialog.querySelector('#account-body');
+export function accountUI({dialog,loginPage,tr,language,escape,onSession,onRepeat,onFavorites,onAddresses,onReturn}) {
+  const dialogBody=dialog.querySelector('#account-body');
+  let body=dialogBody;
   let user = null;
   let status = {};
   let emailToken = null;
@@ -35,15 +37,15 @@ export function accountUI({dialog,tr,language,escape,onSession,onRepeat,onFavori
   };
   function showMode(mode) {
     const heading = tr(...modes[mode]);
-    if (status.enabled === false) {
-      body.innerHTML = `<h2>${heading}</h2><p>${tr('Личный кабинет появится после подключения сервиса. Корзина доступна и без аккаунта.','Сервис қосылғаннан кейін жеке кабинет қолжетімді болады. Себетті аккаунтсыз да пайдалануға болады.')}</p>`;
+    if (status.enabled === false && mode !== 'login') {
+      body.innerHTML = `<h2>${heading}</h2><p>${tr('Личный кабинет появится после подключения сервиса. Корзина доступна и без аккаунта.','Сервис қосылғаннан кейін жеке кабинет қолжетімді болады. Себетті аккаунтсыз да пайдалануға болады.')}</p><button data-mode="login">${tr('Ко входу','Кіру бетіне')}</button>`;
       return;
     }
     const tokenMode = mode==='verify'||mode==='reset';
     const needsPassword = !['forgot','resend'].includes(mode);
     body.innerHTML = `<h2>${heading}</h2><form id="account-form" class="checkout-form">
-      ${tokenMode?'':`<label>Email<input type="email" name="email" required autocomplete="email" value="${escape(lastEmail)}" maxlength="254"></label>`}
-      ${needsPassword?`<label>${mode==='reset'?tr('Новый пароль','Жаңа құпиясөз'):tr('Пароль','Құпиясөз')}<input type="password" name="password" required minlength="12" maxlength="160" autocomplete="${['register','reset'].includes(mode)?'new-password':'current-password'}"></label>`:''}
+      ${tokenMode?'':`<label>${mode==='login'?tr('Email или логин сотрудника','Email немесе қызметкер логині'):'Email'}<input type="${mode==='login'?'text':'email'}" name="email" required autocomplete="username" value="${escape(lastEmail)}" maxlength="254"></label>`}
+      ${needsPassword?`<label>${mode==='reset'?tr('Новый пароль','Жаңа құпиясөз'):tr('Пароль','Құпиясөз')}<input type="password" name="password" required minlength="${mode==='login'?1:12}" maxlength="${mode==='login'?200:160}" autocomplete="${['register','reset'].includes(mode)?'new-password':'current-password'}"></label>`:''}
       ${mode==='register'?`<div class="consent"><input id="account-consent" type="checkbox" name="consent" required><div><label for="account-consent">${tr('Согласен на обработку email и данных кабинета для работы аккаунта.','Аккаунтты жүргізу үшін email мен жеке кабинет деректерін өңдеуге келісемін.')}</label>${legalLinks(language(),tr)}</div></div>`:''}
       <button class="primary">${heading}</button><p role="alert"></p>
     </form><div class="account-actions">${Object.keys(modes).filter(key=>key!==mode&&!['verify','reset'].includes(key)).map(key=>`<button data-mode="${key}">${tr(...modes[key])}</button>`).join('')}</div>`;
@@ -54,12 +56,27 @@ export function accountUI({dialog,tr,language,escape,onSession,onRepeat,onFavori
       const input = Object.fromEntries(new FormData(form));
       if (input.email) lastEmail = input.email;
       try {
-        const result = await shopApi('customer/'+mode,'POST',{...input,token:emailToken,language:language(),consent:form.elements.consent?.checked,policyVersion:status.policyVersion});
+        const orderId=new URLSearchParams(location.search).get('order');
+        const result = await shopApi('customer/'+(mode==='login'?'sign-in':mode),'POST',mode==='login'
+          ?{identifier:input.email,password:input.password,orderId}
+          :{...input,token:emailToken,language:language(),consent:form.elements.consent?.checked,policyVersion:status.policyVersion});
+        if(result.role==='owner'||result.role==='seller'){
+          if(!/^[a-f0-9]{64}$/.test(result.grant))throw Error('INVALID_CREDENTIALS');
+          const {apiOrigin}=await getConfig();
+          const transfer=document.createElement('form');
+          transfer.action=apiOrigin+'/admin/sign-in';
+          transfer.method='POST';
+          const grant=document.createElement('input');
+          grant.type='hidden';grant.name='grant';grant.value=result.grant;
+          transfer.append(grant);document.body.append(transfer);
+          transfer.submit();
+          return;
+        }
         if (result.email) {
           emailToken = null;
           await applySession(result);
-          dialog.close();
-          if (shouldReturn) onReturn();
+          if(dialog.open)dialog.close();
+          if (shouldReturn||body===loginPage) onReturn();
           shouldReturn = false;
         } else {
           showMode('login');
@@ -117,11 +134,12 @@ export function accountUI({dialog,tr,language,escape,onSession,onRepeat,onFavori
       <div class="account-actions"><button type="submit">${tr('Сохранить','Сақтау')}</button>${row?`<button type="button" data-remove="${escape(row.id)}">${tr('Удалить','Жою')}</button>`:''}</div>
     </form>`;
   }
-  body.onclick = async e => {
+  const actions = async e => {
     const {mode,panel} = e.target.closest('button')?.dataset||{};
     if (mode) showMode(mode);
     if (panel) try { await showPanel(panel); } catch (error) { report(error); }
   };
+  dialogBody.onclick=actions;loginPage.onclick=actions;
   async function init() {
     try { status = await shopApi('customer/status'); } catch { status={enabled:false}; }
     if (!status.enabled) return;
@@ -129,7 +147,8 @@ export function accountUI({dialog,tr,language,escape,onSession,onRepeat,onFavori
     const match = /^#(verify|reset)=([a-f0-9]{64})$/.exec(location.hash);
     if (match) {
       emailToken = match[2];
-      history.replaceState(null,'',location.pathname+location.search);
+      history.replaceState(history.state,'',location.pathname+location.search);
+      body=dialogBody;
       shouldReturn = true;
       showMode(match[1]);
       if (!dialog.open) dialog.showModal();
@@ -137,7 +156,8 @@ export function accountUI({dialog,tr,language,escape,onSession,onRepeat,onFavori
   }
   return {
     init,
-    open(returnToCart=false) { shouldReturn=returnToCart; if(user)dashboard();else showMode('login'); if(!dialog.open)dialog.showModal(); },
+    showLogin(){body=loginPage;showMode('login');},
+    open(returnToCart=false) { body=dialogBody;shouldReturn=returnToCart; if(user)dashboard();else showMode('login'); if(!dialog.open)dialog.showModal(); },
     async favorite(id, selected) { if(user)await shopApi('customer/favorites','PUT',{id,selected}); },
   };
 }

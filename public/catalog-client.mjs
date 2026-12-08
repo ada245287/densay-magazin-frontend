@@ -13,9 +13,15 @@ export function normalizeCatalog(payload) {
     ids.add(p.id);
     const url = new URL(p.photo);
     if (url.protocol !== 'https:' || url.username || url.password) throw new Error('INVALID_PHOTO');
+    const photos=[url.href];
+    for(const value of Array.isArray(p.photos)?p.photos.slice(0,10):[]){
+      try{const u=new URL(value);if(u.protocol==='https:'&&!u.username&&!u.password&&!photos.includes(u.href))photos.push(u.href);}catch{}
+    }
     return { id: p.id, name: p.name.ru, unit: p.pack?.ru || 'Фасовка уточняется',
       nameKk:p.name.kk||p.name.ru,unitKk:p.pack?.kk||p.pack?.ru||'Қаптамасы нақтыланады',
       catKk:typeof p.category==='string'?p.category:p.category?.kk||p.category?.ru||'Басқа өнімдер',
+      photos,description:p.description,ingredients:p.ingredients,allergens:p.allergens,storage:p.storage,saleUnit:p.saleUnit,
+      previewStockCount:preview&&Number.isSafeInteger(p.previewStockCount)&&p.previewStockCount>=0?p.previewStockCount:null,
       price: p.priceMinor===null?null:p.priceMinor / 100, photo: url.href,
       cat: typeof p.category === 'string' ? p.category : p.category?.ru || 'Другие продукты',
       available: !preview && p.stockUnits >= p.stepUnits,
